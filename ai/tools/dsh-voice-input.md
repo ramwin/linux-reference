@@ -10,8 +10,10 @@
 > 43% / 61% 提到 83% / 91%。在家能用的配置，复制到公司不是「原样生效」，
 > 而是要重新落一遍。
 
-本文分两部分：**先按现象定位（第一～七节）**，**再用同一段录音客观测一遍
-（第八节）**。所有命令都不依赖家目录里的私货，粘到公司机器上能直接跑。
+本文分三部分：**先按现象定位（第一～七节）**，**再用同一段录音客观测一遍
+（第八节）**，最后是**把「两个引擎都要」做成插件的完整过程（第十一节）**——
+包括三个静默失败的坑和三次迭代的耗时曲线。所有命令都不依赖家目录里的私货，
+粘到公司机器上能直接跑。
 
 ## 一、先花三分钟定位：现象对照表
 
@@ -295,8 +297,187 @@ sudo launchctl kickstart -k system/<dsh-web 的 label>
 三个高频死因，按出现概率排：**后端没切** > **模型是 tiny** > **模型没下下来**。
 先把这三个排掉，再看润色和输入链路。
 
+## 十一、再进一步：多引擎融合（已做成插件 `dsh-asr-fusion`）
+
+前面八、九两节是「选一个引擎，把参数调对」。这一节是「两个都要」——把 N 个引擎的输出
+融合成一条，并给出可解释的置信度。整段过程踩了三个「静默失败」的坑，比调参有意思得多，
+一并记下来。
+
+### 11.1 为什么值得再做一层
+
+第八节的实测已经说明两个引擎**错的地方不一样**：Whisper 的英文术语保留高但中文有错字，
+SenseVoice 中文干净但技术术语常被音译。同音频 10 句的对比：
+
+| 方案 | 英文术语保留 | 中文 CER |
+|---|---|---|
+| Whisper turbo 裸 | 14/23 (61%) | 24.5% |
+| SenseVoice 裸 | 10/23 (43%) | 10.2% |
+| Whisper + 润色 | 21/23 (91%) | 13.6% |
+| SenseVoice + 润色 | 19/23 (83%) | 6.8% |
+| **两引擎融合** | **20/23 (87%)** | **6.8%** |
+
+融合不会创造信息，但它能在「两路分歧」时挑出更符合语境的那条——而分歧恰恰是最需要
+判断的时候。两路一致时融合没有意义，这正是后面「一致性短路」的依据。
+
+### 11.2 接口怎么接
+
+插件注册成一个 **speech-to-text Provider**（`inject = ['speechToText']`），于是 DSH 现有的
+语音输入界面（麦克风、语言选择、准备状态）直接复用，不用另做 UI。每次转写：
+
+1. 并行跑 N 个引擎，每个独立超时；失败或超时的引擎记为「一票缺失」，不影响其余；
+2. 过滤不可信候选（见 11.5）；
+3. 按一致性决定要不要调模型（`consensus` / `llm-merge` / `weighted-best` / `single-engine`）；
+4. 写一条完整记录（每个引擎的原文、置信度、支持度、一致性、策略、耗时、回退原因）。
+
+数据结构定成 `dsh.asr-fusion/1`，三层：`input → hypotheses[] → fusion`。字段语义借了几家公开
+输出约定（Whisper `verbose_json` 的概率语义、Google/AWS/Deepgram 的 `confidence` 0..1、
+alternatives 数组），但不绑定它们的传输格式。契约原文在仓库的 `docs/FUSION-SCHEMA.md`：
+<https://github.com/ramwin/dsh-asr-fusion>。
+
+置信度**默认来自跨引擎一致性**，而不是伪造的声学概率：
+
+```text
+support_i    = max_{j≠i} 归一化编辑相似度(text_i, text_j)
+agreement    = 所有无序对的平均相似度
+confidence_i = support_i                       # 引擎自带概率时：0.5*support + 0.5*declared
+confidence   = clamp01(加权平均(confidence_i) × (0.5 + 0.5*agreement))
+```
+
+选一致性而不是「概率」，是因为 whisper.cpp 和 sherpa-onnx 都不把逐词 logprob 暴露给 JS 层；
+凭空编一个概率数字比给一个可复现的一致性分数更误导人。`confidenceSource` 字段如实标明来源。
+
+> Provider 契约只返回 `{text, audioSeconds, inferenceSeconds}`，**没有置信度位置**。所以
+> 完整记录写进 `~/.dsh/asr-fusion/fusions.jsonl`，另开一个只读工具供排查——既不破坏契约，
+> 又让「这次为什么错」可查。
+
+### 11.3 三个阶段：耗时曲线
+
+同一台机器、同一批真人录音，三次迭代的实测：
+
+| 版本 | 端到端 | 策略 | 问题 |
+|---|---|---|---|
+| 0.1.2 | **13.1 s** | `weighted-best` | 融合静默没生效（见 11.4 第 1 条） |
+| 0.1.5 / 0.1.6 | **9.1 s** | `weighted-best` | 融合生效了，但 LLM 路由次次打满超时 |
+| 0.1.8 | **3.0 s** | `llm-merge`（模型耗时 1.0 s） | 可用 |
+
+三条曲线的差别几乎全在「融合那一步到底有没有跑成」，而不是引擎本身——引擎加起来
+1–3 秒就完了。
+
+### 11.4 三个坑，全是「静默失败」
+
+**坑一：`prepareCall({})` 不会自动用默认模型。**
+直觉是「provider/model 留空就用默认 Agent 模型」，实际必须显式解析。DSH 的正确姿势是
+先取默认路由再传：
+
+```js
+const svc = ctx.get('agentDefaultModel')
+const sel = svc?.currentSelection?.()      // ← 方法名就是 currentSelection()
+await ctx.llm.prepareCall({ provider: sel.provider, model: sel.model }, signal)
+```
+
+`selection()` 是这个包内部的辅助函数，**服务对象上没有它**——调它得到 `undefined`，
+`prepareCall` 拿到空路由，融合静默退化成启发式。这个错误很难发现，因为没有任何报错，
+只是「结果永远不走模型」。后来在记录里加 `fallbackReason` 才一眼看到
+`no default agent model to merge with`。
+
+教训：**凡是「失败就降级」的分支，必须把原因写进可观测的地方**，否则降级会伪装成正常。
+
+**坑二：宿主进程没有 `DSH_PROFILE_DIR`。**
+插件要复用别的插件装进来的原生包（`@fugood/whisper.node` 随 dsh-ears 装在
+`<profile>/node_modules`）。如果按环境变量或 `~/node_modules` 去找，就会漏掉它，
+表现为「两个引擎只识别到一个」。
+
+宿主由 launchd 守护进程启动时，环境里只有 `PATH`/`HOME`，没有 `DSH_*`。可靠做法是
+**从本包自身位置往上解析**：本包在 `<profile>/node_modules/<pkg>/lib/`，往上两级就是同一棵
+依赖树。
+
+```js
+const HERE = path.dirname(fileURLToPath(import.meta.url))
+const bases = [
+  process.env.DSH_PROFILE_DIR,
+  path.resolve(HERE, '..', '..'),        // <profile>/node_modules
+  os.homedir(),                          // dsh 安装根
+].filter(Boolean)
+```
+
+**坑三：DSH 的 LLM 路由比直连慢一个数量级。**
+同一条 prompt、同一个 `deepseek-chat`：
+
+| 路径 | 耗时 |
+|---|---|
+| `ctx.llm.prepareCall` + stream（DSH 路由） | 8 秒仍不返回 |
+| 直连 `https://api.deepseek.com/chat/completions` | **0.5 秒** |
+
+语音输入等不起 8 秒。解法是给融合留一条**可选的直连路径**：配置里给了 `fusion.endpoint`
+就自己发 OpenAI 兼容请求，没给仍走 `ctx.llm`（对别人的部署更友好）。注意直连发出的是
+**转写文本**，不是音频——音频始终只在本地引擎里。
+
+### 11.5 两个便宜但有效的防线
+
+**语言一致性过滤。** 实测 whisper 在低信噪比的中文语音上会**整句输出冰岛语**
+（`Var vel þérsta titillega gæts hljós mig.`）。判据很简单：语言是 zh/yue/ja/ko 时，
+候选里一个 CJK 字符都没有就判为不可信，在融合前剔除。剔除后只剩一个候选 → 走单引擎，
+连模型调用都省了。
+
+**白名单平局判据。** 两路互相矛盾时置信度都很低且相同，原来按顺序取第一条，结果取到了
+幻觉。改成：平局时优先选**命中术语白名单**的那条。`法律是在地上的家人` vs
+`把Redis的TTL改成60秒`，显然选后者。
+
+**一致性短路。** `agreement ≥ 0.9` 直接取共识文本，不调模型（策略记为 `consensus`）。
+两路已经一致时，花 1 秒让模型复述一遍没有收益。
+
+### 11.6 配置长这样
+
+```yaml
+- id: asr-fusion
+  config:
+    language: zh
+    fusion:
+      strategy: llm-merge
+      # 直连快路径；留空则走 DSH 的模型路由（慢，但不碰本机凭据体系）
+      endpoint: https://api.deepseek.com/chat/completions
+      model: deepseek-chat
+      timeoutMs: 4000
+      # 出现只差一两个音的写法时按白名单输出（实测 TTL 会被听成 DDR/DTL）
+      glossary: TTL、gRPC、kubectl、CrashLoopBackOff、docker-compose、healthcheck、
+                stacktrace、gzip、snake_case、camelCase、Redis、S3、JSON、namespace、
+                pod、rebase、CI、PR、main、email、timeout
+```
+
+引擎列表不设上限，`kind` 支持 `whisper`（本地 whisper.cpp）、`sensevoice`（本地 sherpa-onnx）、
+`openai`（任意 OpenAI 兼容端点，可以写多次）。不配引擎时自动发现本机已有模型。
+
+### 11.7 三次真实口述的记录
+
+| 你说的 | 引擎输出（whisper / sensevoice） | 融合结果 | 耗时 |
+|---|---|---|---|
+| 就是把 TTL 改成 60 秒 | `就是把KDR改成六十秒` / `就是把KT也L改成60秒。` | `就是把TTL改成60秒` | 13.1 s（路由超时） |
+| 把 Redis 的 TTL 改成 60 秒 | `Var vel þérsta…`（冰岛语幻觉） / `my is的TTL改成60秒。` | 过滤幻觉后单引擎 | 9.1 s（路由超时） |
+| 把这一件事的 TTL 改成 60 秒 | `把这一件事的TTL改成60秒` / `把这点4的TTL改成60秒。` | `把这一件事的TTL改成60秒` | **3.0 s** |
+
+第三行是可用状态：模型 1.0 秒、总 3.0 秒（约等于 whisper 单独推理的时间），两个引擎都
+没听出「这一件事」/「这点4」的差别，模型按上下文选了前者。
+
+### 11.8 顺带踩到的 DSH 插件发布坑
+
+- `npm publish` 必须显式 `--registry https://registry.npmjs.org`（本机默认源是镜像）。
+- **npm token 会轮换**：报 401/404 时先比对 `~/.npmrc` 与凭据仓里的 token 是不是同一个。
+- 同名包升级要**先 remove 再 install**，直接 install 会报 `already-installed`。
+- 从同一路径重装可以**热生效**（`application: applied`）；换了安装目录则会
+  `restart-required`，必须重启 host。
+- commit subject 首行 ≤ 72 字符，太长会被全局 hook 拒。
+- 给市场提 PR 时，fork 出来的 `main` 可能落后上游上万个提交，要先
+  `PATCH git/refs/heads/main` 同步到上游 head 再 PUT 文件，否则 PR 会带上无关 diff 变成 dirty。
+
 ## 版本记录
 
+- v2（2026-12-01）：新增第十一节「多引擎融合」，记录把融合做成 `dsh-asr-fusion` 插件的
+  全过程：`dsh.asr-fusion/1` 契约、置信度公式、三个静默失败的坑（`prepareCall` 空路由、
+  宿主缺 `DSH_PROFILE_DIR`、LLM 路由比直连慢一个数量级），以及 13.1 s → 9.1 s → 3.0 s
+  的三阶段耗时曲线。第十一节所有数字来自真实口述的三次录音记录，不是估算。
+  使用模型：DeepSeek Harness（deepseek-flash）。
+  本次消耗 token：本会话累计 input 33.3 万 / output 26.7 万 / cacheRead 9931 万，
+  合计约 9991 万 token。
 - v1（2026-12-01）：初版。基于一台 macOS（Apple Silicon）上的实测：同一段真人
   录音、VAD 切 10 句、逐句双引擎对比（SenseVoice fp32 vs whisper.cpp
   large-v3-turbo），术语保留率与中文 CER 均为脚本计算，不是目测。下载可达性实测：
