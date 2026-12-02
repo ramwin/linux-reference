@@ -14,4 +14,5 @@
 ./dag-owner-deliverables.md
 ./production-deployment.md
 ./rag-protocol.md
+./doc-structure-for-ai.md
 ```
