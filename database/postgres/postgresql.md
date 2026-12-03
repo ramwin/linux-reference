@@ -188,6 +188,8 @@ SELECT rolname FROM pg_roles;
 
 ### Back Up and Restore
 
+备份、容灾与审计的完整原理见 [PostgreSQL 备份、容灾与审计](./backup.md)。
+
 #### 数据库导出
 ```
 pg_dump \

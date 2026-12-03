@@ -5,6 +5,7 @@
 
 ```{toctree}
 ./database/postgres/postgresql.md
+./database/postgres/backup.md
 ./redis/redis.md
 ./mysql/README.md
 ./database/mongodb.md
