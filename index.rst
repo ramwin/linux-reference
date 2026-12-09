@@ -18,6 +18,7 @@ Welcome to linux reference's documentation!
    ./database.md
    ./software.md
    ./nas/README.md
+   ./network/README.md
    ./linux/hardware.md
    ./article/README.md
    ./restructed/restructed语法.rst
