@@ -1,6 +1,6 @@
 # AI 编程与协作
 
-覆盖需求表达与需求交付（含用例子表达需求）、结对编程、多模型审查、并行开发、代码审查瓶颈、代码结构治理和重复性运维自动化。
+覆盖需求表达与需求交付（含用例子表达需求）、AI 时代项目排期、结对编程、多模型审查、并行开发、代码审查瓶颈、代码结构治理和重复性运维自动化。
 
 ```{toctree}
 :maxdepth: 1
@@ -8,6 +8,7 @@
 ./requirements-prompting.md
 ./requirements-delegation.md
 ./requirements-by-examples.md
+./ai-era-project-planning.md
 ./pair-coding.md
 ./multi-model-debate.md
 ./parallel-feature-development.md
