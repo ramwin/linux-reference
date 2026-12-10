@@ -30,6 +30,10 @@ exclude_patterns = [
         'Thumbs.db',
         "node_modules",
         ".venv",
+        # 仓库元信息，不是文档
+        "CLAUDE.md",
+        "TODO.md",
+        "**/AGENTS.md",
         ]
 
 language = 'zh_CN'
@@ -38,6 +42,13 @@ language = 'zh_CN'
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 
 html_theme = 'sphinx_rtd_theme'
+html_theme_options = {
+    # 目录层级是「首页 → 主题 README → 分类 README → 文章」四层，
+    # 默认 4 会把当前文章的页内标题挤掉，放宽到 5
+    'navigation_depth': 5,
+    # 左侧目录默认折叠，只展开当前所在分支，避免一打开就铺满整屏
+    'collapse_navigation': True,
+}
 html_static_path = ['_static']
 html_extra_path = ['e8e67f31d2c9d913227f6df4b430bf6b.txt']  # 微信验证文件，构建时拷贝到输出根目录
 source_suffix = {

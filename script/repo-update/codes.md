@@ -1,3 +1,7 @@
+---
+orphan: true
+---
+
 # repo-update 逻辑摘要（给 AI 的最小上下文）
 
 `repo-update.py --explain` 打印的就是本文件。AI 排查时读这一份 + 一个错误信封即可，

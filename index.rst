@@ -6,24 +6,21 @@
 Welcome to linux reference's documentation!
 ===========================================
 
-本站是个人 Linux / AI / 数据库知识库。完整文档列表见 :doc:`目录 <contents>`。
+本站是个人 Linux / AI / 数据库知识库。左侧目录按主题分层：
+每个主题入口页（子目录的 README）内部再用 toctree 列出该主题下的文档。
 
 .. toctree::
-   :maxdepth: 1
+   :maxdepth: 2
    :caption: 目录
 
-   ./contents.md
    ./README.md
    ./ai/README.md
    ./database.md
    ./software.md
    ./nas/README.md
    ./network/README.md
-   ./linux/hardware.md
    ./article/README.md
-   ./restructed/restructed语法.rst
-   ./article/computer-organization.md
-   ./linux/开机速度.md
+   ./restructed/README.md
 
 
 Indices and tables

@@ -4,9 +4,14 @@
 ```
 
 ```{toctree}
+:maxdepth: 1
+
+./computer-organization.md
 ./zram原理.md
 ./cdc-no-loss-dfs.md
 ./sram-read-write.md
+./numa架构下访存时延优化.md
+./ip-login-auth-security.md
 ```
 
 ## TCP拥塞算法

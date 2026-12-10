@@ -26,12 +26,8 @@ brew services stop|start redis
 
 ## 操作系统
 ```{toctree}
-./linux/fstab.md
-./linux/system.md
-./manjaro/manjaro.md
-./linux/gnome.md
-./linux/windows.md
-./linux/user_group.md
+:maxdepth: 2
+./linux/README.md
 ```
 
 ### 文件系统
@@ -82,10 +78,7 @@ usr目录一般是从其他地方挂载的. shareable, read-only. 多个机器�
 [rfc6455](https://datatracker.ietf.org/doc/html/rfc6455)  
 
 # command
-```{toctree}
-./shellprogramming/echo.md
-./network/http.md
-```
+网络相关命令见 [网络与服务器](./network/README.md)，shell 命令见 [shell 编程](./shellprogramming/README.md)。
 
 ## apt
 ```
@@ -344,9 +337,7 @@ no: 3
 
 `zip -r target.zip sourcedirectory/`
 
-```{toctree}
-./shellprogramming/zip.md
-```
+压缩细节见 [zip](./shellprogramming/zip.md)。
 
 
 ## zlib-flate

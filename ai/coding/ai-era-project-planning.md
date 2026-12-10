@@ -130,11 +130,31 @@ AI 起草需求文档的时间是常数（半天量级），这段的长度几�
 
 一句话收尾：**AI 时代项目经理的核心交付物不再是甘特图，而是那份带编号、带验收标准、带裁决记录的需求文档——计划只是它的投影。**
 
+## 参考资料与出处
+
+本文不是凭空发明的方法，骨架来自几个有出处的项目管理老概念，血肉（AI 时代的重新配比）是本文的综合。逐个对账：
+
+| 文中说法 | 出处 | 关系 |
+|---|---|---|
+| 「交付日期分两次承诺」、近期排细远期排粗 | PMBOK 的渐进明细（Progressive Elaboration）与滚动式规划（Rolling Wave Planning），见 [A Brief Primer On Progressive Elaboration In Agile](https://agilityportal.io/blog/progressive-elaboration) | 直接对应：两段式承诺就是滚动式规划在「规格冻结」这个里程碑上的实例 |
+| 「冻结前给精确交付日是不负责任」 | Boehm 1981《Software Engineering Economics》提出、McConnell 推广的不确定性锥（Cone of Uncertainty）：初始概念阶段估算误差可达 ±4 倍，需求确定后收窄，见 [The cone of uncertainty in agile estimation](https://www.teamretro.com/guides/agile-estimation-guide/cone-of-uncertainty/) | 直接依据：误差收窄的拐点就是本文的「规格冻结日」 |
+| 「条目数 ÷ 历史吞吐」 | Scrum 的 velocity 与发布预测实践，见 [Forecasting and Release Planning（Scrum.org）](https://www.scrum.org/resources/ask-professional-scrum-trainer-forecasting-and-release-planning-dominik-maximini) | 同一个方法，只是「速率单位」从 story point 换成了「需求条目」 |
+| 「缓冲集中管理、按不确定性设置，而不是每个任务摊水分」 | Goldratt 关键链（Critical Chain）的项目缓冲思想及缓冲定量研究，见 [A new approach for buffer sizing in critical chain scheduling（IEEE）](https://ieeexplore.ieee.org/document/4419350/) | 借用了「缓冲跟着不确定性走」的原则；但本文缓冲的计量单位（被拍掉的待确认项）是新的 |
+| 「估算的本质是数未决问题」 | [Estimates are a count of open questions](https://mohdshayan.com/blog/estimates-count-open-questions/) | 与本文「待确认项 × 决策延迟」公式同构，可互相印证 |
+| 待确认区、SSOT、AI 会「发明」需求 | 本仓 [直接把需求丢给 AI，还是先让它写一份需求文档？](./requirements-delegation.md) | 本文的前置依赖，术语保持一致 |
+
+以下部分是本文自己的综合，没有直接出处，请按假说对待、用你团队的数据验证：
+
+1. **AI 时代不确定性的搬家**：开发段方差坍缩、规格段成为方差主体——这是从「AI 实现速度」和「不确定性锥」推出的结论，尚无公开数据支撑；
+2. **缓冲公式的参数**（每个被强行关闭的待确认项 +0.5 天）：经验起点，不是测量值；
+3. 「规格化成本 ≈ 0，规格化周期 ≈ 决策延迟」：对 AI 起草速度的观察性总结，适用于有 AI 辅助起草条件的团队。
+
 ## 版本记录
 
 | 版本 | 日期 | 使用模型 | 主要变动 |
 |---|---|---|---|
 | v1 | 2026-12-09 | k3-256k（DSH Web） | 初稿：死结拆解、排期原子换代、三段式交付日与实例、两段式承诺、三档对比、三个坑 |
+| v2 | 2026-12-09 | k3-256k（DSH Web） | 应「有参考文档吗」之问，补「参考资料与出处」一节：五个概念对账到 PMBOK/不确定性锥/velocity/关键链，三个原创综合点显式标注为待验证假说 |
 
 定稿时本会话消耗（口径：`inputTokens` 不含缓存命中；统计自 DSH 会话日志 `session.v4.jsonl.zstd` 的 `assistant/message.usage`）：
 

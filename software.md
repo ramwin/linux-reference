@@ -7,6 +7,7 @@
 ```{toctree}
 ./software/mdadm.md
 ./software/raid-levels.md
+./software/zfs/测试不同容量的磁盘能否做raid5/README.md
 ```
 
 ### nmon
@@ -50,6 +51,7 @@ awk '{print $1}' filename
 ./celery/README.md
 ./rabbitmq/README.md
 ./network/nfs.md
+./daemon/README.md
 ```
 
 ### [syncthing](https://docs.syncthing.net/intro/getting-started.html)
@@ -67,6 +69,7 @@ syncthing serve --gui-address=example.com:8384
 ./vim/README.md
 ./software/terminal.md
 ./restructed/markdown-syntax.md
+./frontend/components-dts.md
 ```
 
 ### bat

@@ -4,7 +4,12 @@
 ```
 
 ```{toctree}
+:maxdepth: 1
+
+./bash.md
+./echo.md
 ./file_directory.md
+./zip.md
 ```
 
 ## menu 目录
