@@ -5,6 +5,7 @@
 ```{toctree}
 :maxdepth: 1
 
+./huawei-router-web-db-lab.md
 ./lab-network-topology-tools.md
 ./net网络.md
 ./bind9.md
