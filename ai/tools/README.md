@@ -17,4 +17,5 @@
 ./dsh-web-mobile-reload.md
 ./dsh-stale-lock-startup-failure.md
 ./dsh-voice-input.md
+./dsh-go-phone-desktop-bridge.md
 ```
