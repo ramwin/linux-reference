@@ -10,6 +10,7 @@
 ./dsh-intranet/README.md
 ./dsh-intranet/AGENT-TASK.md
 ./plugin-vs-skill.md
+./skill-vs-mcp.md
 ./kimi-code-quota-resume.md
 ./lexisharp-confidence-routing.md
 ./dsh-auto-memory-vs-docs.md
