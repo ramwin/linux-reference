@@ -3,6 +3,12 @@
 ```{contents}
 ```
 
+```{toctree}
+:maxdepth: 1
+
+./pull-request-vs-merge-request.md
+```
+
 [git官网](https://git-scm.com/doc)  
 [git reference](https://git-scm.com/docs)  
 [git book](https://git-scm.com/book/en/v2)  
@@ -695,6 +701,7 @@ git ls-tree <hash>
 
 ## pull
 * 拉取远程分支 `git pull origin <branch>:<local_branch>`
+* 为什么 GitHub 的合入申请叫 Pull Request 而不叫 Merge Request: 见 [为什么 GitHub 叫 Pull Request 而不是 Merge Request](./pull-request-vs-merge-request.md)
 
 
 ## show  
