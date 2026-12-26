@@ -12,6 +12,7 @@
 ./boot-without-login.md
 ./开机速度.md
 ./hardware.md
+./no-protection-fast-os.md
 ./user_group.md
 ./gnome.md
 ./windows.md
